@@ -5,6 +5,8 @@ export interface Clinic {
   timezone: string;
 }
 
+export type CreateClinicData = Omit<Clinic, 'id'>;
+
 /**
  * True for IANA zone names known to the runtime (Europe/Madrid, Atlantic/Canary, UTC…).
  * Fixed offsets like "+01:00" are rejected: they ignore daylight saving time.
