@@ -1,3 +1,4 @@
+// api/src/clinics/clinics.controller.ts
 import type { Request, Response } from 'express';
 import type { ClinicsService } from './clinics.service.js';
 import { parseInput } from '../shared/validation.js';

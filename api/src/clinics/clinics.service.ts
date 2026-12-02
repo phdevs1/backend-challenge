@@ -1,3 +1,4 @@
+// api/src/clinics/clinics.service.ts
 import type { Clinic } from './clinic.js';
 import type { CreateClinicDto } from './clinic.schema.js';
 import type { ClinicsRepository } from './clinics.repository.js';

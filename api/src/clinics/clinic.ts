@@ -1,3 +1,4 @@
+// api/src/clinics/clinic.ts
 export interface Clinic {
   id: string;
   name: string;

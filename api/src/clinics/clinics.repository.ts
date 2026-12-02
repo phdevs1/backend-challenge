@@ -1,3 +1,4 @@
+// api/src/clinics/clinics.repository.ts
 import type { Clinic, CreateClinicData } from './clinic.js';
 import type { PrismaClient } from '../shared/db/prisma.js';
 import type { Prisma } from '../shared/db/generated/client.js';
