@@ -19,6 +19,10 @@ Para desarrollar sin Docker para la api:
 ```sh
 docker compose up -d db provider   # db en el puerto 5433 del host
 cd api && cp .env.example .env && npm install
+
+npx prisma migrate dev  # Aplica las migraciones pendientes en la BD local.
+
+
 npm run dev
 ```
 
@@ -105,8 +109,9 @@ y, dentro de cada una, capas con flujo en un solo sentido: `routes → controlle
 - La hora de envío es **la misma hora local del día anterior**, no 24 horas antes: así el ejemplo del enunciado
   (domingo 28/03/2027 a las 10:00 en Madrid) sale el sábado a las 10:00 de Madrid (09:00 UTC), 23 horas antes.
   Canarias va una hora por detrás de la península y también sigue sus cambios.
-- Se hace con `Intl` (`shared/time-zone.ts`), sin librerías de fechas. Una hora local que no existe (el salto de
-  primavera) se resuelve a la hora siguiente al salto; una que ocurre dos veces, a la primera.
+- Se hace con Luxon (resta un día de calendario en la zona de la clínica; los segundos de la cita no cuentan, solo
+  horas y minutos). Una hora local que no existe o se repite
+  en un cambio de hora (madrugada) cae fuera de la franja de envío, así que el recordatorio sale a las 09:00.
 - El texto del recordatorio usa la fecha y hora locales de la clínica.
 - Orden de las reglas: día anterior → si ya pasó, ahora → ajuste a la franja de envío (09:00-21:00) → `too_late` si no es
   anterior a la cita.
@@ -134,8 +139,8 @@ y, dentro de cada una, capas con flujo en un solo sentido: `routes → controlle
 - **Una cola o un planificador dentro de la app** (BullMQ, pg-boss, un `setInterval`): el enunciado define la
   pasada como un endpoint, y con `SKIP LOCKED` y la idempotency key la base ya da lo que hace falta sin añadir
   infraestructura.
-- **Una librería de fechas** (Luxon, date-fns-tz): `Intl` cubre el caso y las pruebas fijan el comportamiento
-  alrededor de los cambios de hora.
+- **Temporal / date-fns-tz:** Temporal aún no viene de serie en Node 22 (haría falta un polyfill) y date-fns-tz no
+  aporta nada sobre Luxon para este caso.
 - **Un contenedor de inyección de dependencias:** son pocas piezas y `wiring.ts` se lee de arriba abajo.
 - **Un estado `sending` para los recordatorios:** el contrato solo admite cinco estados, así que el reclamo vive en
   una columna aparte (`locked_until`) que no se expone.
@@ -184,3 +189,54 @@ funcionalidad) y el nombre de los tests por tipo (`unit`, `routes`, `integration
 respuestas entrantes aparecieron dos errores de fechas en el propio test (una cita que ya había empezado y un
 cálculo mal hecho del horario de verano) que hacían pasar un test sin probar lo que decía; se corrigieron y se
 comprobó que el test falla si se rompe la regla.
+
+```mermaid
+erDiagram
+    Clinic ||--o{ Patient : tiene
+    Clinic ||--o{ Appointment : tiene
+    Patient ||--o{ Appointment : reserva
+    Appointment ||--o{ Reminder : genera
+
+    Clinic {
+        string id PK
+        string name
+        string timezone
+        datetime createdAt
+    }
+
+    Patient {
+        string id PK
+        string clinicId FK
+        string name
+        string phone
+        boolean acceptsReminders
+        datetime createdAt
+    }
+
+    Appointment {
+        string id PK
+        string clinicId FK
+        string patientId FK
+        datetime startsAt
+        string status
+        datetime createdAt
+    }
+
+    Reminder {
+        string id PK
+        string appointmentId FK
+        string scheduledFor
+        string status
+        int attempts
+        datetime sentAt
+        string skipReason
+        datetime nextAttemptAt
+        datetime lockedUntil
+        datetime createdAt
+    }
+
+    InboundMessage {
+        string messageId PK
+        datetime createdAt
+    }
+```

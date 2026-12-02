@@ -29,6 +29,27 @@ describe('reminder send time', () => {
     );
   });
 
+  it('moves to 09:00 when the day-before hour does not exist (clock goes forward)', () => {
+    // Appointment Mon 29/03/2027 02:30 Madrid: Sunday 28/03 02:30 was skipped -> 09:00 that Sunday.
+    expect(schedule('2027-03-29T00:30:00Z', 'Europe/Madrid').scheduledFor).toBe(
+      '2027-03-28T07:00:00.000Z',
+    );
+  });
+
+  it('moves to 09:00 when the day-before hour happens twice (clock goes back)', () => {
+    // Appointment Mon 01/11/2027 02:30 Madrid: Sunday 31/10 02:30 happened twice -> 09:00 that Sunday.
+    expect(schedule('2027-11-01T01:30:00Z', 'Europe/Madrid').scheduledFor).toBe(
+      '2027-10-31T08:00:00.000Z',
+    );
+  });
+
+  it('ignores the seconds of the appointment: it counts in whole minutes', () => {
+    // 10/06/2027 10:00:45 Madrid -> 09/06/2027 10:00:00 Madrid.
+    expect(schedule('2027-06-10T08:00:45Z', 'Europe/Madrid').scheduledFor).toBe(
+      '2027-06-09T08:00:00.000Z',
+    );
+  });
+
   it("uses the clinic's zone: the Canary Islands are one hour behind Madrid", () => {
     // 10/06/2027 11:00 Canary (10:00 UTC) -> 09/06/2027 11:00 Canary (10:00 UTC).
     expect(schedule('2027-06-10T10:00:00Z', 'Atlantic/Canary').scheduledFor).toBe(

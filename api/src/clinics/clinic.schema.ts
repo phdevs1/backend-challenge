@@ -1,3 +1,4 @@
+// api/src/clinics/clinic.schema.ts
 import { z } from 'zod';
 import { nonBlankString } from '../shared/schemas.js';
 import { isValidTimeZone } from './clinic.js';
