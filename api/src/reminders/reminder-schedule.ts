@@ -1,4 +1,4 @@
-import { addCalendarDays, fromLocal, toLocal } from '../shared/time-zone.js';
+import { DateTime } from 'luxon';
 
 /** Reminders go out from 09:00 to 21:00 (clinic time), both ends included; nothing outside. */
 const OPENS_AT_HOUR = 9;
@@ -30,18 +30,22 @@ export function computeReminderSchedule({
   timeZone,
   now,
 }: ReminderScheduleInput): ReminderSchedule {
-  const dayBefore = fromLocal(addCalendarDays(toLocal(startsAt, timeZone), -1), timeZone);
+  // A calendar day back (same wall-clock time, not 24 hours); appointments count in whole minutes.
+  const dayBefore = DateTime.fromJSDate(startsAt, { zone: timeZone })
+    .startOf('minute')
+    .minus({ days: 1 })
+    .toJSDate();
   const candidate = dayBefore < now ? now : dayBefore;
   const scheduledFor = outOfQuietHours(candidate, timeZone);
   return { scheduledFor, tooLate: scheduledFor >= startsAt };
 }
 
 function outOfQuietHours(instant: Date, timeZone: string): Date {
-  const local = toLocal(instant, timeZone);
-  const opens = fromLocal({ ...local, hour: OPENS_AT_HOUR, minute: 0 }, timeZone);
-  const closes = fromLocal({ ...local, hour: CLOSES_AT_HOUR, minute: 0 }, timeZone);
+  const day = DateTime.fromJSDate(instant, { zone: timeZone }).startOf('day');
+  const opens = day.set({ hour: OPENS_AT_HOUR }).toJSDate();
+  const closes = day.set({ hour: CLOSES_AT_HOUR }).toJSDate();
 
   if (instant < opens) return opens;
   if (instant <= closes) return instant;
-  return fromLocal({ ...addCalendarDays(local, 1), hour: OPENS_AT_HOUR, minute: 0 }, timeZone);
+  return day.plus({ days: 1 }).set({ hour: OPENS_AT_HOUR }).toJSDate();
 }

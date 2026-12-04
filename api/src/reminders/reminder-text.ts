@@ -1,4 +1,4 @@
-import { toLocal } from '../shared/time-zone.js';
+import { DateTime } from 'luxon';
 
 export interface ReminderTextInput {
   patientName: string;
@@ -7,8 +7,6 @@ export interface ReminderTextInput {
   timeZone: string;
 }
 
-const pad = (value: number): string => String(value).padStart(2, '0');
-
 /** Exact text required by the contract, with the clinic's local date and time. */
 export function reminderText({
   patientName,
@@ -16,10 +14,10 @@ export function reminderText({
   startsAt,
   timeZone,
 }: ReminderTextInput): string {
-  const { day, month, year, hour, minute } = toLocal(startsAt, timeZone);
+  const local = DateTime.fromJSDate(startsAt, { zone: timeZone }).setLocale('en-US');
   return (
     `Hola ${patientName}, te recordamos tu cita en ${clinicName} el ` +
-    `${pad(day)}/${pad(month)}/${year} a las ${pad(hour)}:${pad(minute)}. ` +
+    `${local.toFormat('dd/MM/yyyy')} a las ${local.toFormat('HH:mm')}. ` +
     'Responde SI para confirmar o NO para cancelar.'
   );
 }
