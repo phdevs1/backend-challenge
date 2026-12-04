@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseReply } from '../../src/inbound/reply.js';
+import { parseReply } from '../../src/inbound/domain/reply.js';
 
 describe('patient reply', () => {
   it.each(['SI', 'si', 'Sí', 'sí', ' si ', 'SI.', '¡Sí!'])('%j confirms', (text) => {

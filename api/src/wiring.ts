@@ -1,23 +1,27 @@
-import { AppointmentsController } from './appointments/appointments.controller.js';
-import { AppointmentsRepository } from './appointments/appointments.repository.js';
-import { AppointmentsService } from './appointments/appointments.service.js';
-import type { MessageProvider } from './clients/message-provider.js';
-import { ClinicsController } from './clinics/clinics.controller.js';
+import { CancelAppointment } from './appointments/application/cancel-appointment.js';
+import { CreateAppointment } from './appointments/application/create-appointment.js';
+import { GetAppointment } from './appointments/application/get-appointment.js';
+import { RescheduleAppointment } from './appointments/application/reschedule-appointment.js';
+import { PrismaAppointmentsRepository } from './appointments/infrastructure/prisma-appointments-repository.js';
+import { AppointmentsController } from './appointments/presentation/appointments.controller.js';
+import { CreateClinic } from './clinics/application/create-clinic.js';
+import { ListClinics } from './clinics/application/list-clinics.js';
+import { PrismaClinicsRepository } from './clinics/infrastructure/prisma-clinics-repository.js';
+import { ClinicsController } from './clinics/presentation/clinics.controller.js';
 import { HealthController } from './health/health.controller.js';
-import { InboundController } from './inbound/inbound.controller.js';
-import { InboundRepository } from './inbound/inbound.repository.js';
-import { InboundService } from './inbound/inbound.service.js';
-import { PatientsController } from './patients/patients.controller.js';
+import { HandleInboundMessage } from './inbound/application/handle-inbound-message.js';
+import { PrismaInboundMessagesRepository } from './inbound/infrastructure/prisma-inbound-messages-repository.js';
+import { InboundController } from './inbound/presentation/inbound.controller.js';
+import { CreatePatient } from './patients/application/create-patient.js';
+import { PrismaPatientsRepository } from './patients/infrastructure/prisma-patients-repository.js';
+import { PatientsController } from './patients/presentation/patients.controller.js';
 import { TestClockController } from './test-clock/test-clock.controller.js';
 import { SystemClock, type TestClock } from './shared/clock.js';
-import { ClinicsRepository } from './clinics/clinics.repository.js';
-import { PatientsRepository } from './patients/patients.repository.js';
 import { isDatabaseUp, type PrismaClient } from './shared/db/prisma.js';
-import { ClinicsService } from './clinics/clinics.service.js';
-import { PatientsService } from './patients/patients.service.js';
-import { RemindersController } from './reminders/reminders.controller.js';
-import { RemindersRepository } from './reminders/reminders.repository.js';
-import { RemindersService } from './reminders/reminders.service.js';
+import type { MessageProvider } from './reminders/application/ports/message-provider.js';
+import { RunDueReminders } from './reminders/application/run-due-reminders.js';
+import { PrismaRemindersRepository } from './reminders/infrastructure/prisma-reminders-repository.js';
+import { RemindersController } from './reminders/presentation/reminders.controller.js';
 
 /** Controllers already wired; the router mounts them and tests can build them with fakes inside. */
 export interface Controllers {
@@ -43,22 +47,37 @@ export interface WiringDeps {
  * connects them. main.ts uses it with the real database; integration tests with the test one.
  */
 export function createControllers({ prisma, messageProvider, testClock }: WiringDeps): Controllers {
-  const clinicsRepository = new ClinicsRepository(prisma);
-  const patientsRepository = new PatientsRepository(prisma);
-  const appointmentsRepository = new AppointmentsRepository(prisma);
+  const clinicsRepository = new PrismaClinicsRepository(prisma);
+  const patientsRepository = new PrismaPatientsRepository(prisma);
+  const appointmentsRepository = new PrismaAppointmentsRepository(prisma);
   const clock = testClock ?? new SystemClock();
 
   return {
     health: new HealthController(() => isDatabaseUp(prisma)),
-    clinics: new ClinicsController(new ClinicsService(clinicsRepository)),
-    patients: new PatientsController(new PatientsService(patientsRepository, clinicsRepository)),
-    appointments: new AppointmentsController(
-      new AppointmentsService(appointmentsRepository, clinicsRepository, patientsRepository, clock),
-    ),
+    clinics: new ClinicsController({
+      create: new CreateClinic(clinicsRepository),
+      list: new ListClinics(clinicsRepository),
+    }),
+    patients: new PatientsController({
+      create: new CreatePatient(patientsRepository, clinicsRepository),
+    }),
+    appointments: new AppointmentsController({
+      create: new CreateAppointment(
+        appointmentsRepository,
+        clinicsRepository,
+        patientsRepository,
+        clock,
+      ),
+      get: new GetAppointment(appointmentsRepository),
+      reschedule: new RescheduleAppointment(appointmentsRepository, clinicsRepository, clock),
+      cancel: new CancelAppointment(appointmentsRepository),
+    }),
     reminders: new RemindersController(
-      new RemindersService(new RemindersRepository(prisma), messageProvider, clock),
+      new RunDueReminders(new PrismaRemindersRepository(prisma), messageProvider, clock),
     ),
-    inbound: new InboundController(new InboundService(new InboundRepository(prisma), clock)),
+    inbound: new InboundController({
+      handle: new HandleInboundMessage(new PrismaInboundMessagesRepository(prisma), clock),
+    }),
     testClock: testClock && new TestClockController(testClock),
   };
 }

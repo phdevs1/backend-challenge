@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeReminderSchedule } from '../../src/reminders/reminder-schedule.js';
+import { computeReminderSchedule } from '../../src/reminders/domain/reminder-schedule.js';
 
 const at = (iso: string): Date => new Date(iso);
 const longAgo = at('2027-01-01T00:00:00Z');

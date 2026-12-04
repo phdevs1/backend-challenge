@@ -68,17 +68,20 @@ sustituye por un falso (`test/helpers/fake-message-provider.ts`) que, como el re
 
 ### Arquitectura
 
-Una carpeta por funcionalidad en `api/src/` (`clinics/`, `patients/`, `appointments/`, `reminders/`, `inbound/`…)
-y, dentro de cada una, capas con flujo en un solo sentido: `routes → controller → service → repository → db`.
+Una carpeta por contexto de negocio en `api/src/` (`clinics/`, `patients/`, `appointments/`, `reminders/`, `inbound/`…)
+y, dentro de cada una, arquitectura limpia: `domain/` (reglas puras), `application/` (casos de uso y puertos),
+`infrastructure/` (adaptadores: Prisma, HTTP) y `presentation/` (Express). Las dependencias apuntan hacia el dominio y
+ESLint lo comprueba en todos los contextos. Los cinco ya siguen esta estructura.
 
-- **Reglas de negocio separadas de la infraestructura.** Las reglas puras son funciones sin Express ni Prisma:
-  `reminders/reminder-schedule.ts` (hora de envío), `reminders/reminder-text.ts`, `reminders/delivery.ts`
-  (cuándo saltar, cuándo reintentar) e `inbound/reply.ts` (SI/NO). Se prueban con tests unitarios.
+- **Reglas de negocio separadas de la infraestructura.** Las reglas puras viven en `domain/`, sin Express ni Prisma:
+  `reminders/domain/reminder-schedule.ts` (hora de envío), `reminder-text.ts`, `delivery.ts` (cuándo saltar, cuándo
+  reintentar) e `inbound/domain/reply.ts` (SI/NO). Se prueban con tests unitarios.
 - **El tiempo es una dependencia.** Nadie llama a `new Date()` fuera de `shared/clock.ts`; los servicios reciben
   un `Clock`. Con `CLOCK_MODE=test` es el `TestClock` que mueve `PUT /test/clock`; sin ese modo el endpoint no
   existe (404).
-- **El proveedor es una interfaz** (`clients/message-provider.ts`). La implementación HTTP traduce las respuestas a
-  tres resultados: entregado, reintentar o rechazado.
+- **El proveedor es un puerto** (`reminders/application/ports/message-provider.ts`). La implementación HTTP
+  (`reminders/infrastructure/http-message-provider.ts`) traduce las respuestas a tres resultados: entregado,
+  reintentar o rechazado.
 - **Composición explícita** en `wiring.ts`, sin contenedor de inyección. `main.ts` la usa con la base real y los
   tests de integración con la de pruebas.
 - **Errores:** los servicios lanzan errores de dominio (`ValidationError`, `NotFoundError`, `ConflictError`) y solo

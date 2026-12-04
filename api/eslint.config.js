@@ -27,6 +27,38 @@ export default tseslint.config(
     files: ['test/**/*.ts'],
     rules: { '@typescript-eslint/no-unsafe-assignment': 'off' },
   },
+  {
+    // Clean architecture: domain and application never depend on adapters, HTTP or the database.
+    files: [
+      'src/reminders/domain/**/*.ts',
+      'src/reminders/application/**/*.ts',
+      'src/appointments/domain/**/*.ts',
+      'src/appointments/application/**/*.ts',
+      'src/clinics/domain/**/*.ts',
+      'src/clinics/application/**/*.ts',
+      'src/patients/domain/**/*.ts',
+      'src/patients/application/**/*.ts',
+      'src/inbound/domain/**/*.ts',
+      'src/inbound/application/**/*.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/infrastructure/**', '**/presentation/**', '**/shared/db/**'],
+              message: 'Domain and application must not depend on adapters or the database.',
+            },
+            {
+              group: ['express', '@prisma/*', 'pg'],
+              message: 'Domain and application must not depend on frameworks or drivers.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   { files: ['**/*.js'], extends: [tseslint.configs.disableTypeChecked] },
   prettier,
 );

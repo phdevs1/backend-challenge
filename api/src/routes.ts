@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { appointmentsRoutes } from './appointments/appointments.routes.js';
-import { clinicsRoutes } from './clinics/clinics.routes.js';
+import { appointmentsRoutes } from './appointments/presentation/appointments.routes.js';
+import { clinicsRoutes } from './clinics/presentation/clinics.routes.js';
 import { healthRoutes } from './health/health.routes.js';
-import { inboundRoutes } from './inbound/inbound.routes.js';
-import { patientsRoutes } from './patients/patients.routes.js';
-import { remindersRoutes } from './reminders/reminders.routes.js';
+import { inboundRoutes } from './inbound/presentation/inbound.routes.js';
+import { patientsRoutes } from './patients/presentation/patients.routes.js';
+import { remindersRoutes } from './reminders/presentation/reminders.routes.js';
 import { testClockRoutes } from './test-clock/test-clock.routes.js';
 import type { Controllers } from './wiring.js';
 

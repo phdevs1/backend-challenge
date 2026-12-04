@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resultOfAttempt, skipReasonAtSendTime } from '../../src/reminders/delivery.js';
+import { resultOfAttempt, skipReasonAtSendTime } from '../../src/reminders/domain/delivery.js';
 
 const now = new Date('2027-03-27T09:00:00Z');
 const startsAt = new Date('2027-03-28T08:00:00Z');

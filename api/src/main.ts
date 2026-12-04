@@ -1,5 +1,5 @@
 import { createApp } from './app.js';
-import { HttpMessageProvider } from './clients/message-provider.js';
+import { HttpMessageProvider } from './reminders/infrastructure/http-message-provider.js';
 import { TestClock } from './shared/clock.js';
 import { loadEnv } from './env.js';
 import { createPrismaClient } from './shared/db/prisma.js';

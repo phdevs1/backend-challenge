@@ -1,6 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { MessageProvider, OutgoingMessage } from '../../src/clients/message-provider.js';
-import type { SendOutcome } from '../../src/reminders/delivery.js';
+import type {
+  MessageProvider,
+  OutgoingMessage,
+} from '../../src/reminders/application/ports/message-provider.js';
+import type { SendOutcome } from '../../src/reminders/domain/delivery.js';
 
 /** How the next call behaves, like the `/admin/rules` modes of the real provider. */
 export type FakeBehaviour = 'unavailable' | 'lost-response' | 'reject';
